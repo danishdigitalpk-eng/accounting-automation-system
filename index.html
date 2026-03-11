@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LedgerAI — Accounting Automation System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #0a0a0f;
+      --paper:     #f5f2eb;
+      --gold:      #c8a94a;
+      --gold-lt:   #e8d48a;
+      --teal:      #1a7f6e;
+      --teal-lt:   #2fb89e;
+      --rust:      #b84a2f;
+      --muted:     #6b6860;
+      --line:      rgba(10,10,15,.12);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Syne', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 9999;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.4rem 4rem;
+      background: rgba(245,242,235,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .logo {
+      display: flex; align-items: center; gap: .6rem;
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem; letter-spacing: -.02em;
+    }
+    .logo-mark {
+      width: 34px; height: 34px;
+      background: var(--ink);
+      border-radius: 6px;
+      display: grid; place-items: center;
+    }
+    .logo-mark svg { width: 20px; height: 20px; }
+    .nav-links { display: flex; gap: 2.4rem; list-style: none; }
+    .nav-links a {
+      font-size: .85rem; font-weight: 600; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted);
+      text-decoration: none; transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-cta {
+      background: var(--ink); color: var(--paper);
+      padding: .6rem 1.5rem; border-radius: 4px;
+      font-size: .85rem; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; text-decoration: none;
+      transition: background .2s, transform .15s;
+    }
+    .nav-cta:hover { background: var(--teal); transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding-top: 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ledger-line background */
+    .hero::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        repeating-linear-gradient(transparent, transparent 39px, var(--line) 39px, var(--line) 40px);
+      pointer-events: none;
+    }
+
+    .hero-left {
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 6rem 4rem 6rem 8vw;
+      position: relative; z-index: 2;
+    }
+
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 1.8rem;
+    }
+    .eyebrow::before {
+      content: ''; width: 28px; height: 1px; background: var(--teal);
+    }
+
+    h1 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(3rem, 6vw, 5.5rem);
+      line-height: 1.05; letter-spacing: -.03em;
+      margin-bottom: 1.6rem;
+    }
+    h1 em {
+      font-style: italic; color: var(--teal);
+    }
+    h1 .strike {
+      position: relative; display: inline-block;
+    }
+    h1 .strike::after {
+      content: '';
+      position: absolute; left: 0; right: 0;
+      top: 55%; height: 3px;
+      background: var(--rust);
+      transform: rotate(-1.5deg);
+    }
+
+    .hero-desc {
+      font-size: 1.05rem; line-height: 1.7;
+      color: var(--muted); max-width: 42ch;
+      margin-bottom: 2.8rem;
+    }
+
+    .hero-actions { display: flex; gap: 1rem; align-items: center; }
+    .btn-primary {
+      background: var(--ink); color: var(--paper);
+      padding: .9rem 2.2rem; border-radius: 4px;
+      font-size: .9rem; font-weight: 700; letter-spacing: .06em;
+      text-transform: uppercase; text-decoration: none;
+      display: inline-flex; align-items: center; gap: .5rem;
+      transition: background .2s, transform .15s, box-shadow .2s;
+      box-shadow: 0 4px 20px rgba(10,10,15,.15);
+    }
+    .btn-primary:hover { background: var(--teal); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(26,127,110,.3); }
+    .btn-secondary {
+      font-size: .85rem; font-weight: 600; letter-spacing: .05em;
+      color: var(--ink); text-decoration: none;
+      display: inline-flex; align-items: center; gap: .4rem;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 2px;
+      transition: color .2s, border-color .2s;
+    }
+    .btn-secondary:hover { color: var(--teal); border-color: var(--teal); }
+
+    /* ── HERO RIGHT (preview card) ── */
+    .hero-right {
+      display: flex; align-items: center; justify-content: center;
+      padding: 6rem 8vw 6rem 2rem;
+      position: relative; z-index: 2;
+    }
+
+    .preview-card {
+      width: 100%; max-width: 480px;
+      background: var(--ink);
+      border-radius: 16px;
+      box-shadow: 0 32px 80px rgba(10,10,15,.35);
+      overflow: hidden;
+      transform: rotate(1.5deg);
+      transition: transform .4s ease;
+      animation: floatCard 6s ease-in-out infinite;
+    }
+    .preview-card:hover { transform: rotate(0deg) scale(1.01); }
+
+    @keyframes floatCard {
+      0%,100% { transform: rotate(1.5deg) translateY(0); }
+      50%      { transform: rotate(1.5deg) translateY(-12px); }
+    }
+
+    .card-header {
+      background: #111118;
+      padding: 1rem 1.4rem;
+      display: flex; align-items: center; gap: .6rem;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .card-title {
+      font-family: 'DM Mono', monospace;
+      font-size: .72rem; color: rgba(255,255,255,.35);
+      margin-left: .4rem; letter-spacing: .06em;
+    }
+
+    .card-body { padding: 1.4rem; }
+
+    /* mini KPI row */
+    .kpi-row { display: grid; grid-template-columns: repeat(3,1fr); gap: .8rem; margin-bottom: 1.2rem; }
+    .kpi {
+      background: rgba(255,255,255,.05);
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 8px; padding: .9rem .8rem;
+    }
+    .kpi-label { font-family: 'DM Mono', monospace; font-size: .62rem; color: rgba(255,255,255,.4); letter-spacing: .08em; margin-bottom: .3rem; }
+    .kpi-value { font-size: 1.1rem; font-weight: 700; color: #fff; }
+    .kpi-value.green { color: var(--teal-lt); }
+    .kpi-value.gold  { color: var(--gold-lt); }
+    .kpi-value.rust  { color: #f87a60; }
+
+    /* mini bar chart */
+    .chart-label { font-family: 'DM Mono', monospace; font-size: .65rem; color: rgba(255,255,255,.3); letter-spacing: .08em; margin-bottom: .7rem; }
+    .bars { display: flex; align-items: flex-end; gap: 5px; height: 70px; margin-bottom: 1.2rem; }
+    .bar {
+      flex: 1; border-radius: 3px 3px 0 0;
+      animation: growBar .8s ease forwards;
+      transform-origin: bottom;
+    }
+    @keyframes growBar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    .bar.rev { background: var(--teal-lt); }
+    .bar.exp { background: #f87a60; }
+
+    /* mini table */
+    .mini-table { width: 100%; border-collapse: collapse; }
+    .mini-table th {
+      font-family: 'DM Mono', monospace;
+      font-size: .62rem; letter-spacing: .08em;
+      color: rgba(255,255,255,.3);
+      text-align: left; padding: .4rem .5rem;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .mini-table td {
+      font-size: .72rem; color: rgba(255,255,255,.75);
+      padding: .45rem .5rem;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+    }
+    .badge {
+      display: inline-block; font-size: .6rem; font-weight: 700;
+      padding: .15rem .4rem; border-radius: 3px;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .badge-a { background: rgba(47,184,158,.2); color: var(--teal-lt); }
+    .badge-l { background: rgba(248,122,96,.2); color: #f87a60; }
+    .badge-e { background: rgba(200,169,74,.2); color: var(--gold-lt); }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      background: var(--ink);
+      padding: .75rem 0;
+      overflow: hidden; white-space: nowrap;
+    }
+    .marquee {
+      display: inline-block;
+      animation: marquee 24s linear infinite;
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem; letter-spacing: .1em;
+      color: rgba(255,255,255,.35);
+    }
+    .marquee span { color: var(--gold); margin: 0 1.5rem; }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* ── FEATURES ── */
+    .section { padding: 7rem 8vw; }
+    .section-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: .75rem; letter-spacing: .12em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 1rem;
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .section-eyebrow::after { content: ''; flex: 0 0 28px; height: 1px; background: var(--muted); }
+    h2 {
+      font-family: 'DM Serif Display', serif;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 1.1; letter-spacing: -.02em;
+      max-width: 22ch; margin-bottom: 4rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5px;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .feature {
+      padding: 2.4rem 2rem;
+      border: 1.5px solid var(--line);
+      margin: -1.5px;
+      background: var(--paper);
+      transition: background .2s;
+      cursor: default;
+    }
+    .feature:hover { background: #fff; }
+    .feature-icon {
+      width: 44px; height: 44px;
+      background: var(--ink); border-radius: 8px;
+      display: grid; place-items: center;
+      margin-bottom: 1.2rem;
+    }
+    .feature-icon svg { width: 22px; height: 22px; color: var(--paper); }
+    .feature h3 {
+      font-size: 1rem; font-weight: 700; margin-bottom: .5rem;
+    }
+    .feature p { font-size: .875rem; line-height: 1.65; color: var(--muted); }
+
+    /* ── WORKFLOW ── */
+    .workflow { padding: 7rem 8vw; background: var(--ink); color: var(--paper); }
+    .workflow .section-eyebrow { color: rgba(255,255,255,.4); }
+    .workflow .section-eyebrow::after { background: rgba(255,255,255,.2); }
+    .workflow h2 { color: var(--paper); max-width: 28ch; }
+
+    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 2rem; margin-top: 4rem; }
+    .step { position: relative; }
+    .step-num {
+      font-family: 'DM Serif Display', serif;
+      font-size: 3.5rem; color: rgba(255,255,255,.08);
+      line-height: 1; margin-bottom: .5rem;
+    }
+    .step-line {
+      width: 32px; height: 2px; background: var(--teal-lt);
+      margin-bottom: 1rem;
+    }
+    .step h4 { font-size: 1rem; font-weight: 700; margin-bottom: .5rem; }
+    .step p  { font-size: .85rem; line-height: 1.65; color: rgba(255,255,255,.5); }
+
+    /* connector */
+    .steps .step:not(:last-child)::after {
+      content: '→';
+      position: absolute; top: 2.6rem; right: -1rem;
+      font-size: 1.4rem; color: rgba(255,255,255,.12);
+    }
+
+    /* ── REPORTS SHOWCASE ── */
+    .reports { padding: 7rem 8vw; }
+    .reports-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 4rem; }
+    .report-card {
+      border: 1.5px solid var(--line); border-radius: 12px;
+      overflow: hidden; transition: transform .25s, box-shadow .25s;
+    }
+    .report-card:hover { transform: translateY(-4px); box-shadow: 0 16px 48px rgba(10,10,15,.1); }
+    .report-card-header {
+      padding: 1.2rem 1.6rem;
+      border-bottom: 1.5px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .report-card-title { font-weight: 700; font-size: .9rem; }
+    .report-tag {
+      font-family: 'DM Mono', monospace; font-size: .65rem;
+      letter-spacing: .08em; text-transform: uppercase;
+      padding: .25rem .6rem; border-radius: 3px;
+      background: var(--ink); color: var(--paper);
+    }
+    .report-card-body { padding: 1.4rem 1.6rem; }
+    .report-row {
+      display: flex; justify-content: space-between;
+      font-size: .82rem; padding: .45rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .report-row:last-child { border: none; }
+    .report-row .label { color: var(--muted); }
+    .report-row .val { font-weight: 600; font-family: 'DM Mono', monospace; font-size: .8rem; }
+    .report-row .val.pos { color: var(--teal); }
+    .report-row .val.neg { color: var(--rust); }
+    .report-total {
+      display: flex; justify-content: space-between;
+      font-weight: 700; font-size: .9rem;
+      padding-top: .8rem; margin-top: .4rem;
+      border-top: 2px solid var(--ink);
+    }
+
+    /* ── TECH STACK ── */
+    .tech { padding: 5rem 8vw; border-top: 1.5px solid var(--line); }
+    .tech-row { display: flex; align-items: center; flex-wrap: wrap; gap: 2rem; margin-top: 2.5rem; }
+    .tech-pill {
+      display: flex; align-items: center; gap: .6rem;
+      border: 1.5px solid var(--line); border-radius: 99px;
+      padding: .5rem 1.2rem;
+      font-size: .8rem; font-weight: 600;
+      background: #fff;
+      transition: border-color .2s;
+    }
+    .tech-pill:hover { border-color: var(--teal); }
+    .tech-pill-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ── CTA ── */
+    .cta-section {
+      padding: 8rem 8vw;
+      background: var(--ink);
+      text-align: center; position: relative; overflow: hidden;
+    }
+    .cta-section::before {
+      content: '';
+      position: absolute; top: -120px; left: 50%; transform: translateX(-50%);
+      width: 600px; height: 600px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(26,127,110,.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .cta-section h2 {
+      font-family: 'DM Serif Display', serif;
+      color: var(--paper); font-size: clamp(2.4rem, 5vw, 4.2rem);
+      max-width: none; margin-bottom: 1rem;
+      position: relative; z-index: 1;
+    }
+    .cta-section p {
+      color: rgba(255,255,255,.5); font-size: 1rem;
+      margin-bottom: 2.5rem; position: relative; z-index: 1;
+    }
+    .cta-section .btn-primary { font-size: 1rem; padding: 1rem 2.8rem; position: relative; z-index: 1; }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 2rem 8vw;
+      border-top: 1.5px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 1rem;
+      font-size: .8rem; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--ink); }
+
+    /* ── ANIMATIONS ── */
+    .reveal {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity .7s ease, transform .7s ease;
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      nav { padding: 1.2rem 2rem; }
+      .nav-links { display: none; }
+      .hero { grid-template-columns: 1fr; }
+      .hero-right { display: none; }
+      .hero-left { padding: 6rem 2rem 4rem; }
+      .reports-grid { grid-template-columns: 1fr; }
+      .steps .step::after { display: none; }
+      footer { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="3" width="16" height="2" rx="1" fill="#f5f2eb"/>
+        <rect x="2" y="7" width="10" height="2" rx="1" fill="#f5f2eb" opacity=".5"/>
+        <rect x="2" y="11" width="16" height="2" rx="1" fill="#f5f2eb"/>
+        <rect x="2" y="15" width="7" height="2" rx="1" fill="#c8a94a"/>
+      </svg>
+    </div>
+    LedgerAI
+  </div>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#workflow">Workflow</a></li>
+    <li><a href="#reports">Reports</a></li>
+    <li><a href="#tech">Stack</a></li>
+  </ul>
+  <a href="#launch" class="nav-cta">Launch App →</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <span class="eyebrow">Accounting Automation System</span>
+    <h1>
+      Journal Entries<br>
+      to <em>Financial</em><br>
+      <span class="strike">Chaos</span> Clarity
+    </h1>
+    <p class="hero-desc">
+      Upload your journal entries in Excel or CSV and instantly generate
+      General Ledger, Trial Balance, Income Statement, and Balance Sheet —
+      all validated, balanced, and export-ready.
+    </p>
+    <div class="hero-actions">
+      <a href="#launch" class="btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Launch Application
+      </a>
+      <a href="#features" class="btn-secondary">
+        Explore features
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="preview-card">
+      <div class="card-header">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <span class="card-title">ledgerai · dashboard · live</span>
+      </div>
+      <div class="card-body">
+        <div class="kpi-row">
+          <div class="kpi">
+            <div class="kpi-label">Revenue</div>
+            <div class="kpi-value green">$84,200</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Expenses</div>
+            <div class="kpi-value rust">$51,340</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Net Inc.</div>
+            <div class="kpi-value gold">$32,860</div>
+          </div>
+        </div>
+        <div class="chart-label">Revenue vs Expenses — Q1</div>
+        <div class="bars" id="heroChart"></div>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Type</th>
+              <th>Balance</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Cash & Equivalents</td><td><span class="badge badge-a">Asset</span></td><td>$42,100</td></tr>
+            <tr><td>Accounts Payable</td><td><span class="badge badge-l">Liab.</span></td><td>$8,750</td></tr>
+            <tr><td>Retained Earnings</td><td><span class="badge badge-e">Equity</span></td><td>$33,350</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee">
+    GENERAL LEDGER <span>◆</span> TRIAL BALANCE <span>◆</span> INCOME STATEMENT <span>◆</span> BALANCE SHEET <span>◆</span> JOURNAL ENTRIES <span>◆</span> CHART OF ACCOUNTS <span>◆</span> DEBIT = CREDIT <span>◆</span> ASSETS = LIABILITIES + EQUITY <span>◆</span>
+    GENERAL LEDGER <span>◆</span> TRIAL BALANCE <span>◆</span> INCOME STATEMENT <span>◆</span> BALANCE SHEET <span>◆</span> JOURNAL ENTRIES <span>◆</span> CHART OF ACCOUNTS <span>◆</span> DEBIT = CREDIT <span>◆</span> ASSETS = LIABILITIES + EQUITY <span>◆</span>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="section-eyebrow">Core Capabilities</div>
+  <h2>Everything an accounting system needs, automated.</h2>
+  <div class="features-grid">
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      </div>
+      <h3>Excel / CSV Upload</h3>
+      <p>Import journal entries directly from .xlsx or .csv files. Automatic column mapping, validation and error reporting on every row.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      </div>
+      <h3>Chart of Accounts</h3>
+      <p>Structured account hierarchy across Assets, Liabilities, Equity, Revenue, and Expenses — each with code and type classification.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      </div>
+      <h3>General Ledger</h3>
+      <p>Auto-generated ledger grouped by account showing all debits, credits, and running balances per account code.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      </div>
+      <h3>Trial Balance</h3>
+      <p>Real-time trial balance with automatic debit/credit totaling. Instantly flags imbalances before you generate statements.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      </div>
+      <h3>Income Statement</h3>
+      <p>Automated P&L calculation. Separates revenue and expense accounts, computes gross profit, operating income, and net income.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+      </div>
+      <h3>Balance Sheet</h3>
+      <p>GAAP-formatted balance sheet verifying A = L + E at all times. Assets, Liabilities, and Equity sections clearly separated.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      </div>
+      <h3>Dashboard & Charts</h3>
+      <p>Live KPI dashboard with visual charts for revenue vs expenses trends, helping you spot patterns at a glance.</p>
+    </div>
+    <div class="feature reveal">
+      <div class="feature-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </div>
+      <h3>Export to Excel / CSV</h3>
+      <p>One-click export of any report — General Ledger, Trial Balance, Income Statement, or Balance Sheet — to Excel or CSV.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WORKFLOW -->
+<section class="workflow" id="workflow">
+  <div class="section-eyebrow">How It Works</div>
+  <h2>From raw data to audited statements in 4 steps.</h2>
+  <div class="steps">
+    <div class="step reveal">
+      <div class="step-num">01</div>
+      <div class="step-line"></div>
+      <h4>Upload Journal Entries</h4>
+      <p>Drag and drop an Excel or CSV file, or enter entries manually via the form. Date, account, debit, credit, description.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">02</div>
+      <div class="step-line"></div>
+      <h4>Automatic Validation</h4>
+      <p>The system validates that total debits equal total credits and all accounts exist in the Chart of Accounts.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">03</div>
+      <div class="step-line"></div>
+      <h4>Generate Statements</h4>
+      <p>One click generates the full General Ledger, Trial Balance, Income Statement, and Balance Sheet.</p>
+    </div>
+    <div class="step reveal">
+      <div class="step-num">04</div>
+      <div class="step-line"></div>
+      <h4>Export & Share</h4>
+      <p>Download any report in Excel or CSV format. Reports are formatted and ready for auditors or stakeholders.</p>
+    </div>
+  </div>
+</section>
+
+<!-- REPORTS SHOWCASE -->
+<section class="reports" id="reports">
+  <div class="section-eyebrow">Report Previews</div>
+  <h2>Every financial statement, automatically generated.</h2>
+  <div class="reports-grid">
+    <!-- Income Statement -->
+    <div class="report-card reveal">
+      <div class="report-card-header">
+        <span class="report-card-title">Income Statement</span>
+        <span class="report-tag">P&L</span>
+      </div>
+      <div class="report-card-body">
+        <div class="report-row"><span class="label">Sales Revenue</span><span class="val pos">$84,200</span></div>
+        <div class="report-row"><span class="label">Service Revenue</span><span class="val pos">$12,500</span></div>
+        <div class="report-row"><span class="label"><em>Total Revenue</em></span><span class="val pos">$96,700</span></div>
+        <div class="report-row"><span class="label">Cost of Goods Sold</span><span class="val neg">($38,400)</span></div>
+        <div class="report-row"><span class="label">Operating Expenses</span><span class="val neg">($12,940)</span></div>
+        <div class="report-row"><span class="label"><em>Total Expenses</em></span><span class="val neg">($51,340)</span></div>
+        <div class="report-total"><span>Net Income</span><span style="color:var(--teal)">$45,360</span></div>
+      </div>
+    </div>
+
+    <!-- Balance Sheet -->
+    <div class="report-card reveal">
+      <div class="report-card-header">
+        <span class="report-card-title">Balance Sheet</span>
+        <span class="report-tag">A = L + E</span>
+      </div>
+      <div class="report-card-body">
+        <div class="report-row"><span class="label">Cash & Equivalents</span><span class="val">$42,100</span></div>
+        <div class="report-row"><span class="label">Accounts Receivable</span><span class="val">$18,600</span></div>
+        <div class="report-row"><span class="label"><em>Total Assets</em></span><span class="val">$60,700</span></div>
+        <div class="report-row"><span class="label">Accounts Payable</span><span class="val neg">($8,750)</span></div>
+        <div class="report-row"><span class="label">Retained Earnings</span><span class="val pos">$33,350</span></div>
+        <div class="report-row"><span class="label">Common Stock</span><span class="val pos">$18,600</span></div>
+        <div class="report-total"><span>L + Equity</span><span style="color:var(--teal)">$60,700 ✓</span></div>
+      </div>
+    </div>
+
+    <!-- Trial Balance -->
+    <div class="report-card reveal">
+      <div class="report-card-header">
+        <span class="report-card-title">Trial Balance</span>
+        <span class="report-tag">Verified</span>
+      </div>
+      <div class="report-card-body">
+        <div class="report-row"><span class="label">Cash</span><span class="val">Dr $42,100</span></div>
+        <div class="report-row"><span class="label">Sales Revenue</span><span class="val">Cr $84,200</span></div>
+        <div class="report-row"><span class="label">COGS</span><span class="val">Dr $38,400</span></div>
+        <div class="report-row"><span class="label">Common Stock</span><span class="val">Cr $18,600</span></div>
+        <div class="report-row"><span class="label">Accounts Payable</span><span class="val">Cr $8,750</span></div>
+        <div class="report-total">
+          <span>Totals</span>
+          <span style="color:var(--teal)">$111,550 = $111,550 ✓</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- General Ledger -->
+    <div class="report-card reveal">
+      <div class="report-card-header">
+        <span class="report-card-title">General Ledger</span>
+        <span class="report-tag">All Accounts</span>
+      </div>
+      <div class="report-card-body">
+        <div class="report-row"><span class="label">1001 · Cash</span><span class="val pos">$42,100</span></div>
+        <div class="report-row"><span class="label">1200 · Accts Receivable</span><span class="val pos">$18,600</span></div>
+        <div class="report-row"><span class="label">2001 · Accts Payable</span><span class="val neg">($8,750)</span></div>
+        <div class="report-row"><span class="label">3001 · Common Stock</span><span class="val neg">($18,600)</span></div>
+        <div class="report-row"><span class="label">4001 · Sales Revenue</span><span class="val neg">($84,200)</span></div>
+        <div class="report-row"><span class="label">5001 · COGS</span><span class="val pos">$38,400</span></div>
+        <div class="report-total"><span>Net Balance</span><span style="color:var(--teal)">$0.00 ✓</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section class="tech" id="tech">
+  <div class="section-eyebrow">Technology Stack</div>
+  <h2 style="font-family:'DM Serif Display',serif;font-size:1.6rem;margin-bottom:0;letter-spacing:-.02em">
+    Built with battle-tested Python tooling.
+  </h2>
+  <div class="tech-row">
+    <div class="tech-pill"><div class="tech-pill-dot" style="background:#2fb89e"></div>Python 3.10+</div>
+    <div class="tech-pill"><div class="tech-pill-dot" style="background:#ff4b4b"></div>Streamlit</div>
+    <div class="tech-pill"><div class="tech-pill-dot" style="background:#130754"></div>Pandas</div>
+    <div class="tech-pill"><div class="tech-pill-dot" style="background:#003B57"></div>SQLite</div>
+    <div class="tech-pill"><div class="tech-pill-dot" style="background:#217346"></div>Openpyxl</div>
+    <div class="tech-pill"><div class="tech-pill-dot" style="background:#c8a94a"></div>Plotly</div>
+    <div class="tech-pill"><div class="tech-pill-dot" style="background:#0a0a0f"></div>Streamlit Cloud</div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="launch">
+  <h2>Ready to automate your<br><em style="font-style:italic">accounting workflow?</em></h2>
+  <p>Run locally or deploy to Streamlit Cloud in minutes.</p>
+  <a href="https://share.streamlit.io" target="_blank" class="btn-primary">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+    Open Streamlit App
+  </a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="logo" style="font-size:1.1rem">
+    <div class="logo-mark" style="width:26px;height:26px">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="3" width="16" height="2" rx="1" fill="#f5f2eb"/>
+        <rect x="2" y="7" width="10" height="2" rx="1" fill="#f5f2eb" opacity=".5"/>
+        <rect x="2" y="11" width="16" height="2" rx="1" fill="#f5f2eb"/>
+        <rect x="2" y="15" width="7" height="2" rx="1" fill="#c8a94a"/>
+      </svg>
+    </div>
+    LedgerAI
+  </div>
+  <span>Accounting Automation System — Python + Streamlit</span>
+  <span>Assets = Liabilities + Equity &nbsp;◆&nbsp; Always.</span>
+</footer>
+
+<script>
+  // Build hero bar chart
+  const bars = document.getElementById('heroChart');
+  const months = [
+    {rev:55,exp:40},{rev:62,exp:48},{rev:50,exp:38},{rev:80,exp:58},
+    {rev:70,exp:45},{rev:84,exp:51},{rev:90,exp:60},{rev:76,exp:50},
+    {rev:88,exp:55},{rev:95,exp:62},{rev:82,exp:48},{rev:100,exp:65}
+  ];
+  months.forEach((m,i) => {
+    const g = document.createElement('div');
+    g.style.cssText = 'flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;height:100%';
+    const max = 100;
+    const rh = Math.round((m.rev/max)*100);
+    const eh = Math.round((m.exp/max)*100);
+    ['rev','exp'].forEach((t,j) => {
+      const b = document.createElement('div');
+      b.className = `bar ${t}`;
+      b.style.cssText = `height:${t==='rev'?rh:eh}%;width:100%;animation-delay:${i*0.05+j*0.02}s;opacity:.85`;
+      g.appendChild(b);
+    });
+    bars.appendChild(g);
+  });
+
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
